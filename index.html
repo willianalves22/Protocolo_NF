@@ -1,0 +1,1023 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Conferência de Notas Fiscais – Protocolo de Entrega</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;font-size:12px;background:#d0d0d0;color:#000;min-height:100vh}
+
+/* ── TOOLBAR ─────────────────────────────────────────── */
+.toolbar{background:#1a2940;padding:7px 14px;display:flex;flex-wrap:wrap;gap:7px;align-items:center;position:sticky;top:0;z-index:300}
+.toolbar label{color:#aaa;font-size:11px;white-space:nowrap}
+.toolbar input[type=date],.toolbar input[type=text],.toolbar select{padding:4px 7px;border:1px solid #444;border-radius:3px;font-size:11px;background:#2c3e50;color:#fff;outline:none}
+.toolbar input[type=text]{width:190px}
+.tb-sep{width:1px;height:20px;background:#3a4f60;margin:0 3px}
+.tbtn{padding:5px 11px;border:none;border-radius:3px;font-size:11px;font-weight:bold;cursor:pointer;white-space:nowrap;transition:opacity .15s}
+.tbtn:hover{opacity:.82}
+.tbtn-blue{background:#2980b9;color:#fff}
+.tbtn-green{background:#27ae60;color:#fff}
+.tbtn-orange{background:#d68910;color:#fff}
+.tbtn-gray{background:#636e72;color:#fff}
+.tbtn-red{background:#c0392b;color:#fff}
+.tbtn-purple{background:#8e44ad;color:#fff}
+.status-pill{padding:3px 10px;border-radius:10px;font-size:10px;font-weight:bold;letter-spacing:.04em}
+.pill-ok{background:#27ae60;color:#fff}
+.pill-wait{background:#e67e22;color:#fff}
+
+/* ── PAGE ────────────────────────────────────────────── */
+.page{max-width:1060px;margin:18px auto 40px;background:#fff;box-shadow:0 2px 18px rgba(0,0,0,.3);padding:18px 22px 28px}
+
+/* ── REPORT HEADER ───────────────────────────────────── */
+.rpt-header{display:flex;align-items:flex-start;gap:12px;border-bottom:2px solid #000;padding-bottom:8px;margin-bottom:6px}
+.rpt-logo{width:76px;height:62px;flex-shrink:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.rpt-logo img{max-width:100%;max-height:100%;object-fit:contain}
+.rpt-center{flex:1;text-align:center;line-height:1.55}
+.rpt-co{font-size:15px;font-weight:bold;text-transform:uppercase}
+.rpt-unit{font-size:11px;color:#333}
+.rpt-title{font-size:13px;font-weight:bold;text-transform:uppercase}
+.rpt-period{font-size:10px;color:#333;margin-top:1px}
+.rpt-right{text-align:right;font-size:10px;line-height:1.85;min-width:128px;flex-shrink:0}
+
+/* ── TABLE ───────────────────────────────────────────── */
+.nf-table{width:100%;border-collapse:collapse;font-size:10.5px;margin-top:4px}
+.nf-table thead tr{background:#d6e4f0}
+.nf-table thead th{border:1px solid #999;padding:4px 5px;text-align:center;font-weight:bold;font-size:10px;white-space:nowrap}
+.nf-table tbody td{border-left:1px solid #ddd;border-right:1px solid #ddd;border-bottom:1px solid #ddd;padding:3px 5px;vertical-align:middle;line-height:1.3}
+.nf-table tbody tr:nth-child(even){background:#f5f8fc}
+.nf-table tbody tr:hover{background:#e8f0fb}
+.nf-table tfoot td{border-top:2px solid #999;border-bottom:1px solid #ddd;padding:4px 5px;font-weight:bold;font-size:10px;background:#ececec}
+
+.c-dt{width:66px;text-align:center;white-space:nowrap}
+.c-venc{width:66px;text-align:center;white-space:nowrap}
+.c-uniq{width:62px;text-align:center;font-size:9.5px}
+.c-nf{width:48px;text-align:center;font-weight:bold}
+.c-forn{min-width:155px}
+.c-stat{width:70px;text-align:center}
+.c-val{width:80px;text-align:right;white-space:nowrap}
+.c-user{width:68px;text-align:center;font-size:10px}
+.c-conf{width:158px}
+.c-act{width:54px;text-align:center}
+
+/* conf radios */
+.conf-opts{display:flex;flex-direction:column;gap:3px}
+.conf-lbl{display:flex;align-items:center;gap:5px;font-size:10px;cursor:pointer;padding:2px 3px;border-radius:2px;white-space:nowrap}
+.conf-lbl:hover{background:#f0f4ff}
+.conf-lbl input[type=radio]{accent-color:#2c6fad;width:11px;height:11px;cursor:pointer}
+.clbl-found{color:#155724;font-weight:600}
+.clbl-nf{color:#721c24;font-weight:600}
+
+.chip{display:inline-block;padding:1px 6px;border-radius:2px;font-size:9px;font-weight:bold}
+.chip-ap{background:#d4edda;color:#155724}
+.chip-pe{background:#fff3cd;color:#856404}
+.chip-ve{background:#f8d7da;color:#721c24}
+.chip-ca{background:#e2e3e5;color:#383d41}
+
+/* action btns in row */
+.row-act-btn{padding:2px 7px;border:none;border-radius:2px;font-size:10px;font-weight:bold;cursor:pointer;transition:opacity .15s;margin:1px}
+.row-act-btn:hover{opacity:.75}
+.btn-edit{background:#2980b9;color:#fff}
+.btn-up{background:#7f8c8d;color:#fff}
+.btn-dn{background:#7f8c8d;color:#fff}
+.btn-del{background:#c0392b;color:#fff}
+
+/* ── SIGNATURES ──────────────────────────────────────── */
+.sig-area{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:22px}
+@media(max-width:580px){.sig-area{grid-template-columns:1fr}}
+.sig-block-lbl{font-size:11px;font-weight:bold;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px}
+.sig-sel-row{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap}
+.sig-sel-row select{flex:1;min-width:110px;padding:5px 7px;border:1px solid #aaa;font-size:11px;background:#fafafa;outline:none}
+.sig-sel-row select:focus{border-color:#2980b9}
+.sig-new-btn{padding:5px 9px;font-size:11px;border:1px solid #aaa;background:#f0f0f0;cursor:pointer;border-radius:2px}
+.sig-new-btn:hover{background:#e0e0e0}
+.sig-box{border:1px solid #bbb;min-height:72px;background:#fff;display:flex;align-items:center;justify-content:center;margin-bottom:4px;overflow:hidden}
+.sig-box img{max-height:65px;max-width:100%}
+.sig-box .no-sig{font-size:10px;color:#bbb;font-style:italic}
+.sig-name-line{border-top:1px solid #000;padding-top:3px;font-size:10px;min-height:16px}
+.sig-badge{font-size:10px;color:#155724;font-weight:bold;margin-top:4px;display:none;font-style:italic}
+.sig-btns{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.sig-confirm-btn{padding:4px 11px;font-size:11px;border:none;cursor:pointer;font-weight:bold;border-radius:2px}
+.sig-confirm-btn.d{background:#2980b9;color:#fff}
+.sig-confirm-btn.c{background:#27ae60;color:#fff}
+.sig-confirm-btn:hover{opacity:.82}
+.sig-clear-btn{padding:4px 9px;font-size:11px;border:1px solid #ccc;background:#f5f5f5;cursor:pointer;border-radius:2px}
+.sig-clear-btn:hover{background:#e8e8e8}
+
+/* ── MODALS ──────────────────────────────────────────── */
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:500;align-items:center;justify-content:center;padding:14px}
+.overlay.open{display:flex}
+.modal{background:#fff;border:1px solid #aaa;max-width:520px;width:100%;padding:20px;box-shadow:0 8px 28px rgba(0,0,0,.3);animation:mIn .18s ease}
+@keyframes mIn{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}
+.modal h2{font-size:14px;font-weight:bold;border-bottom:1px solid #ddd;padding-bottom:8px;margin-bottom:10px}
+.mfield{margin-bottom:11px}
+.mfield label{display:block;font-size:10px;font-weight:bold;text-transform:uppercase;letter-spacing:.04em;color:#555;margin-bottom:3px}
+.mfield input,.mfield select{width:100%;padding:7px 8px;border:1px solid #ccc;font-size:12px;outline:none;background:#fafafa}
+.mfield input:focus,.mfield select:focus{border-color:#2980b9}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:480px){.fgrid{grid-template-columns:1fr}}
+.ffull{grid-column:1/-1}
+.canvas-wrap{border:1px dashed #bbb;background:#fafafa;cursor:crosshair;position:relative}
+.canvas-wrap canvas{display:block;width:100%;height:140px;touch-action:none}
+.canvas-hint{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:11px;color:#bbb;pointer-events:none;text-align:center}
+.mact{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+.mbtn{padding:6px 14px;font-size:11px;font-weight:bold;cursor:pointer;border:none;border-radius:2px}
+.mbtn-ok{background:#2980b9;color:#fff}
+.mbtn-ca{background:#ccc;color:#333;border:1px solid #bbb}
+.mbtn:hover{opacity:.82}
+
+/* ── TOAST ───────────────────────────────────────────── */
+.toast-wrap{position:fixed;bottom:18px;right:18px;z-index:9999;display:flex;flex-direction:column;gap:6px}
+.toast{padding:9px 16px;font-size:12px;font-weight:bold;color:#fff;border-radius:2px;box-shadow:0 2px 10px rgba(0,0,0,.2);animation:tIn .22s ease;min-width:200px}
+.tok{background:#27ae60}.ter{background:#c0392b}.tin{background:#2980b9}
+@keyframes tIn{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:none}}
+
+/* ── IMPORT ZONE ─────────────────────────────────────── */
+.import-zone{border:2px dashed #2980b9;background:#f0f7ff;padding:14px;text-align:center;margin-bottom:10px;cursor:pointer;border-radius:3px}
+.import-zone:hover{background:#dff0ff}
+.import-zone p{font-size:12px;color:#2980b9;margin-bottom:6px;font-weight:bold}
+.import-zone small{color:#666}
+
+@media print{
+  .toolbar,.sig-btns,.sig-sel-row,.c-act,.overlay,.toast-wrap{display:none!important}
+  body{background:#fff}
+  .page{box-shadow:none;margin:0;padding:8mm}
+  .sig-badge{display:block!important}
+  @page{margin:8mm}
+}
+</style>
+</head>
+<body>
+
+<!-- ════════════════════ TOOLBAR ════════════════════ -->
+<div class="toolbar">
+  <div style="display:flex;gap:6px;align-items:center">
+    <label>Busca:</label>
+    <input type="text" id="searchInput" placeholder="Fornecedor, NF, usuário…" oninput="renderTable()"/>
+  </div>
+  <div class="tb-sep"></div>
+  <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap">
+    <label>De:</label><input type="date" id="filterFrom"/>
+    <label>até:</label><input type="date" id="filterTo"/>
+    <button class="tbtn tbtn-gray" onclick="applyFilter()">Filtrar</button>
+    <button class="tbtn tbtn-gray" onclick="clearFilter()">Limpar</button>
+  </div>
+  <div class="tb-sep"></div>
+  <button class="tbtn tbtn-blue"   onclick="openAdd()">＋ Adicionar NF</button>
+  <button class="tbtn tbtn-purple" onclick="openImport()">📥 Importar Relatório</button>
+  <button class="tbtn tbtn-gray"   onclick="window.print()">🖨 Imprimir</button>
+  <button class="tbtn tbtn-green"  onclick="generatePDF()">📄 Gerar PDF</button>
+  <button class="tbtn tbtn-orange" onclick="exportExcel()">📊 Excel</button>
+  <div class="tb-sep"></div>
+  <span class="status-pill pill-wait" id="statusPill">● Em Andamento</span>
+</div>
+
+<!-- ════════════════════ PAGE ════════════════════ -->
+<div class="page" id="reportPage">
+
+  <!-- HEADER -->
+  <div class="rpt-header">
+    <div class="rpt-logo">
+      <img id="logoImg" src="data:image/png;base64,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" alt="MACPLAN" onerror="this.style.display='none'"/>
+    </div>
+    <div class="rpt-center">
+      <div class="rpt-co" id="rptCo">MACPLAN – TERRAPLANAGEM E LOCAÇÕES LTDA</div>
+      <div class="rpt-unit" id="rptUnit">MACPLAN – SÃO PAULO</div>
+      <div class="rpt-title">CONFERÊNCIAS DE NOTAS FISCAIS – PROTOCOLO DE ENTREGA</div>
+      <div class="rpt-period">Movimentos do dia <span id="periodTxt">—</span></div>
+    </div>
+    <div class="rpt-right">
+      <div>Data: <strong id="hDate"></strong></div>
+      <div>Hora: <strong id="hTime"></strong></div>
+      <div>Página: <strong>1 de 1</strong></div>
+    </div>
+  </div>
+
+  <!-- TABLE -->
+  <table class="nf-table" id="mainTable">
+    <thead>
+      <tr>
+        <th class="c-dt">Dt.</th>
+        <th class="c-venc">Dt. Venc.</th>
+        <th class="c-uniq">Nro. Único NF</th>
+        <th class="c-nf">Nro. NF</th>
+        <th class="c-forn">Fornecedor</th>
+        <th class="c-stat">Status</th>
+        <th class="c-val">Valor (R$)</th>
+        <th class="c-user">Usuário Lançamento</th>
+        <th class="c-conf">Conferência</th>
+        <th class="c-act no-print">Ações</th>
+      </tr>
+    </thead>
+    <tbody id="nfBody"></tbody>
+    <tfoot id="nfFoot"></tfoot>
+  </table>
+
+  <!-- SIGNATURES -->
+  <div class="sig-area">
+    <div>
+      <div class="sig-block-lbl">Conferido Por</div>
+      <div class="sig-sel-row">
+        <select id="confSel" onchange="loadPrev('c')"><option value="">— selecionar —</option></select>
+        <button class="sig-new-btn" onclick="openSigModal('c')">+ Novo</button>
+      </div>
+      <div class="sig-box" id="confPrev"><span class="no-sig">Assinatura</span></div>
+      <div class="sig-name-line" id="confName">&nbsp;</div>
+      <div class="sig-badge" id="confBadge">* Assinatura confirmada</div>
+      <div class="sig-btns">
+        <button class="sig-confirm-btn c" onclick="confirmSig('c')">✔ Confirmar</button>
+        <button class="sig-clear-btn" onclick="clearSig('c')">Limpar</button>
+      </div>
+    </div>
+    <div>
+      <div class="sig-block-lbl">Recebido Por</div>
+      <div class="sig-sel-row">
+        <select id="recSel" onchange="loadPrev('r')"><option value="">— selecionar —</option></select>
+        <button class="sig-new-btn" onclick="openSigModal('r')">+ Novo</button>
+      </div>
+      <div class="sig-box" id="recPrev"><span class="no-sig">Assinatura</span></div>
+      <div class="sig-name-line" id="recName">&nbsp;</div>
+      <div class="sig-badge" id="recBadge">* Assinatura confirmada</div>
+      <div class="sig-btns">
+        <button class="sig-confirm-btn d" onclick="confirmSig('r')">✔ Confirmar</button>
+        <button class="sig-clear-btn" onclick="clearSig('r')">Limpar</button>
+      </div>
+    </div>
+  </div>
+</div><!-- /page -->
+
+<!-- ════════ MODAL: NOVA ASSINATURA ════════ -->
+<div class="overlay" id="sigModal">
+  <div class="modal">
+    <h2>Cadastrar Assinatura Digital</h2>
+    <div class="mfield">
+      <label>Nome Completo</label>
+      <input type="text" id="sigName" placeholder="Ex.: João da Silva"/>
+    </div>
+    <div class="mfield">
+      <label>Assinatura — assine abaixo</label>
+      <div class="canvas-wrap">
+        <canvas id="sigCanvas"></canvas>
+        <span class="canvas-hint" id="sigHint">Assine aqui com o dedo ou mouse</span>
+      </div>
+      <div style="margin-top:5px">
+        <button class="mbtn mbtn-ca" style="font-size:10px;padding:3px 9px" onclick="clearCanvas()">Limpar</button>
+      </div>
+    </div>
+    <div class="mact">
+      <button class="mbtn mbtn-ca" onclick="closeOv('sigModal')">Cancelar</button>
+      <button class="mbtn mbtn-ok" onclick="saveSig()">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════ MODAL: ADICIONAR / EDITAR NF ════════ -->
+<div class="overlay" id="nfModal">
+  <div class="modal" style="max-width:600px">
+    <h2 id="nfModalTitle">Adicionar Nota Fiscal</h2>
+    <div class="fgrid">
+      <div class="mfield"><label>Data da Nota</label><input type="date" id="nf-date"/></div>
+      <div class="mfield"><label>Data de Vencimento</label><input type="date" id="nf-due"/></div>
+      <div class="mfield"><label>Número Único NF</label><input type="text" id="nf-uniq" placeholder="Ex.: 561609"/></div>
+      <div class="mfield"><label>Número da NF</label><input type="text" id="nf-num" placeholder="Ex.: 7"/></div>
+      <div class="mfield ffull"><label>Fornecedor</label><input type="text" id="nf-forn" placeholder="Razão social"/></div>
+      <div class="mfield"><label>Status</label>
+        <select id="nf-stat">
+          <option>Aprovado</option><option>Pendente</option>
+          <option>Vencida</option><option>Cancelada</option>
+        </select>
+      </div>
+      <div class="mfield"><label>Valor (R$)</label><input type="number" id="nf-val" placeholder="0.00" step="0.01"/></div>
+      <div class="mfield ffull"><label>Usuário de Lançamento</label><input type="text" id="nf-user" placeholder="Ex.: WILLIAN"/></div>
+    </div>
+    <div class="mact">
+      <button class="mbtn mbtn-ca" onclick="closeOv('nfModal')">Cancelar</button>
+      <button class="mbtn mbtn-ok" id="nfSaveBtn" onclick="saveNF()">Adicionar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════ MODAL: IMPORTAR RELATÓRIO ════════ -->
+<div class="overlay" id="importModal">
+  <div class="modal" style="max-width:640px">
+    <h2>Importar Relatório</h2>
+    <p style="font-size:11px;color:#555;margin-bottom:12px">
+      Cole abaixo o conteúdo do relatório (linhas com: data, dt.venc, nro único, nro NF, fornecedor, status, valor, usuário), 
+      <strong>ou</strong> faça upload de um arquivo <b>.xlsx/.csv</b> exportado anteriormente.
+    </p>
+    <!-- file upload -->
+    <div class="import-zone" id="importZone" onclick="document.getElementById('importFile').click()">
+      <p>📁 Clique aqui ou arraste um arquivo PDF, Excel / CSV</p>
+      <small>Formatos aceitos: PDF (relatório MACPLAN) | Excel (.xlsx/.xls) | CSV</small>
+      <input type="file" id="importFile" accept=".xlsx,.xls,.csv,.pdf" style="display:none" onchange="handleFileImport(event)"/>
+    </div>
+    <!-- or manual paste -->
+    <div class="mfield">
+      <label>Ou cole o texto do relatório (uma nota por linha, colunas separadas por tabulação ou ";"):</label>
+      <textarea id="importText" style="width:100%;height:120px;font-size:10px;font-family:monospace;border:1px solid #ccc;padding:6px;resize:vertical;outline:none" placeholder="22/05/2026&#9;10/06/2026&#9;559407&#9;31&#9;60.494.996 ALEX...&#9;Aprovado&#9;2336.00&#9;WILLIAN"></textarea>
+    </div>
+    <!-- options -->
+    <div class="mfield" style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+      <label style="font-size:11px;display:flex;align-items:center;gap:5px">
+        <input type="radio" name="importMode" value="replace" checked/> Substituir todas as NFs
+      </label>
+      <label style="font-size:11px;display:flex;align-items:center;gap:5px">
+        <input type="radio" name="importMode" value="append"/> Adicionar às existentes
+      </label>
+    </div>
+    <div class="mact">
+      <button class="mbtn mbtn-ca" onclick="closeOv('importModal')">Cancelar</button>
+      <button class="mbtn mbtn-ok" onclick="doImport()">Importar</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script>
+/* ══════════════════════════════════════════════════
+   STATE
+══════════════════════════════════════════════════ */
+let S = {
+  co:'MACPLAN – TERRAPLANAGEM E LOCAÇÕES LTDA',
+  unit:'MACPLAN – SÃO PAULO',
+  notes:[],
+  signers:[],
+  c:{signer:null,confirmed:false},   // conferido
+  r:{signer:null,confirmed:false},   // recebido
+  fFrom:'',fTo:'',
+  audit:[],
+  editId:null
+};
+const SK = 'nf_macplan_v4';
+const save = () => localStorage.setItem(SK, JSON.stringify(S));
+function load(){
+  try{ const r=localStorage.getItem(SK); if(r) S=Object.assign(S,JSON.parse(r)); }catch(e){}
+}
+
+/* seed from PDF data */
+function seed(){
+  if(S.notes&&S.notes.length) return;
+  S.notes=[
+    {id:uid(),date:'2026-05-22',due:'2026-06-10',uniq:'559407', num:'31',   forn:'60.494.996 ALEX SANDER MORAIS DOS SANTOS',          stat:'Aprovado',val:2336.00, user:'WILLIAN',conf:null},
+    {id:uid(),date:'2026-06-05',due:'2026-06-25',uniq:'561480', num:'1837', forn:'JOSE CLAUDINEI DE CAMPOS TAUBATE',                   stat:'Aprovado',val:1168.50, user:'WILLIAN',conf:null},
+    {id:uid(),date:'2026-06-07',due:'2026-06-26',uniq:'561591', num:'359',  forn:'53.915.676 CLEBER AUGUSTO MIRANDA',                  stat:'Aprovado',val:200.00,  user:'WILLIAN',conf:null},
+    {id:uid(),date:'2026-06-07',due:'2026-06-26',uniq:'561595', num:'360',  forn:'53.915.676 CLEBER AUGUSTO MIRANDA',                  stat:'Aprovado',val:400.00,  user:'WILLIAN',conf:null},
+    {id:uid(),date:'2026-06-08',due:'2026-06-28',uniq:'561605', num:'6',    forn:'M. T. LAVAGEM DE PESADOS LTDA',                      stat:'Aprovado',val:50.00,   user:'WILLIAN',conf:null},
+    {id:uid(),date:'2026-06-08',due:'2026-06-28',uniq:'561609', num:'7',    forn:'M. T. LAVAGEM DE PESADOS LTDA',                      stat:'Aprovado',val:70.00,   user:'WILLIAN',conf:null},
+    {id:uid(),date:'2026-06-08',due:'2026-06-28',uniq:'561612', num:'8',    forn:'M. T. LAVAGEM DE PESADOS LTDA',                      stat:'Aprovado',val:200.00,  user:'WILLIAN',conf:null},
+    {id:uid(),date:'2026-06-08',due:'2026-06-28',uniq:'561617', num:'9',    forn:'M. T. LAVAGEM DE PESADOS LTDA',                      stat:'Aprovado',val:50.00,   user:'WILLIAN',conf:null},
+    {id:uid(),date:'2026-06-08',due:'2026-06-28',uniq:'561630', num:'10',   forn:'M. T. LAVAGEM DE PESADOS LTDA',                      stat:'Aprovado',val:200.00,  user:'WILLIAN',conf:null},
+    {id:uid(),date:'2026-06-09',due:'2026-06-30',uniq:'561633', num:'12',   forn:'M. T. LAVAGEM DE PESADOS LTDA',                      stat:'Aprovado',val:200.00,  user:'WILLIAN',conf:null},
+    {id:uid(),date:'2026-06-03',due:'2026-07-01',uniq:'561639', num:'12918',forn:'INDUSTRIAL DO VALE LTDA',                            stat:'Aprovado',val:171.55,  user:'WILLIAN',conf:null},
+    {id:uid(),date:'2026-06-03',due:'2026-07-03',uniq:'561645', num:'35774',forn:'DRG AUTOMOTIVO LTDA. EPP',                           stat:'Aprovado',val:313.00,  user:'WILLIAN',conf:null},
+    {id:uid(),date:'2026-06-03',due:'2026-07-03',uniq:'561651', num:'460',  forn:'DRG AUTOMOTIVO LTDA. EPP',                           stat:'Aprovado',val:100.00,  user:'WILLIAN',conf:null},
+    {id:uid(),date:'2026-06-05',due:'2026-07-03',uniq:'561418', num:'13261',forn:'NORS CAMINHOES E ONIBUS BRASIL SAO PAULO - AUTO',    stat:'Aprovado',val:1815.70, user:'WILLIAN',conf:null},
+    {id:uid(),date:'2026-06-05',due:'2026-07-05',uniq:'561512', num:'63165',forn:'MAG TRACTOR EQUIPAMENTOS LTDA',                     stat:'Aprovado',val:411.00,  user:'WILLIAN',conf:null},
+    {id:uid(),date:'2026-06-05',due:'2026-07-05',uniq:'561531', num:'63166',forn:'MAG TRACTOR EQUIPAMENTOS LTDA',                     stat:'Aprovado',val:411.00,  user:'WILLIAN',conf:null},
+    {id:uid(),date:'2026-06-05',due:'2026-07-05',uniq:'561550', num:'63167',forn:'MAG TRACTOR EQUIPAMENTOS LTDA',                     stat:'Aprovado',val:255.00,  user:'WILLIAN',conf:null},
+    {id:uid(),date:'2026-06-05',due:'2026-07-05',uniq:'561438', num:'55854',forn:'2 R. A. COMERCIO DE PECAS PARA CAMINHOES LTDA -',   stat:'Aprovado',val:506.84,  user:'WILLIAN',conf:null},
+    {id:uid(),date:'2026-06-05',due:'2026-07-05',uniq:'561450', num:'55853',forn:'2 R. A. COMERCIO DE PECAS PARA CAMINHOES LTDA -',   stat:'Aprovado',val:506.84,  user:'WILLIAN',conf:null},
+    {id:uid(),date:'2026-06-05',due:'2026-07-05',uniq:'561582', num:'55857',forn:'2 R. A. COMERCIO DE PECAS PARA CAMINHOES LTDA -',   stat:'Aprovado',val:552.61,  user:'WILLIAN',conf:null},
+    {id:uid(),date:'2026-06-05',due:'2026-07-05',uniq:'561429', num:'55855',forn:'2 R. A. COMERCIO DE PECAS PARA CAMINHOES LTDA -',   stat:'Aprovado',val:21.08,   user:'WILLIAN',conf:null},
+    {id:uid(),date:'2026-06-05',due:'2026-07-05',uniq:'561458', num:'55852',forn:'2 R. A. COMERCIO DE PECAS PARA CAMINHOES LTDA -',   stat:'Aprovado',val:396.94,  user:'WILLIAN',conf:null},
+    {id:uid(),date:'2026-06-05',due:'2026-07-05',uniq:'561561', num:'55860',forn:'2 R. A. COMERCIO DE PECAS PARA CAMINHOES LTDA -',   stat:'Aprovado',val:89.86,   user:'WILLIAN',conf:null},
+    {id:uid(),date:'2026-06-05',due:'2026-07-05',uniq:'561571', num:'55859',forn:'2 R. A. COMERCIO DE PECAS PARA CAMINHOES LTDA -',   stat:'Aprovado',val:18.18,   user:'WILLIAN',conf:null},
+    {id:uid(),date:'2026-06-05',due:'2026-07-05',uniq:'561577', num:'55858',forn:'2 R. A. COMERCIO DE PECAS PARA CAMINHOES LTDA -',   stat:'Aprovado',val:95.70,   user:'WILLIAN',conf:null},
+  ];
+  save();
+}
+
+/* ══════════════════════════════════════════════════
+   INIT
+══════════════════════════════════════════════════ */
+load(); seed();
+document.addEventListener('DOMContentLoaded',()=>{
+  updateHeader(); populateSels(); renderTable(); restoreSigs(); checkStatus();
+  setInterval(updateClock,1000);
+  // drag-over import
+  const zone=document.getElementById('importZone');
+  zone.addEventListener('dragover',e=>{e.preventDefault();zone.style.background='#cce8ff';});
+  zone.addEventListener('dragleave',()=>zone.style.background='');
+  zone.addEventListener('drop',e=>{e.preventDefault();zone.style.background='';const f=e.dataTransfer.files[0];if(f)importFromFile(f);});
+});
+
+/* ══════════════════════════════════════════════════
+   HEADER
+══════════════════════════════════════════════════ */
+function updateHeader(){
+  document.getElementById('rptCo').textContent=S.co;
+  document.getElementById('rptUnit').textContent=S.unit;
+  updateClock(); updatePeriod();
+}
+function updateClock(){
+  const n=new Date();
+  document.getElementById('hDate').textContent=n.toLocaleDateString('pt-BR');
+  document.getElementById('hTime').textContent=n.toLocaleTimeString('pt-BR');
+}
+function updatePeriod(){
+  const ns=S.notes;
+  if(!ns.length){document.getElementById('periodTxt').textContent='—';return;}
+  const dates=ns.map(n=>n.date).filter(Boolean).sort();
+  const f=S.fFrom||dates[0], t=S.fTo||dates[dates.length-1];
+  document.getElementById('periodTxt').textContent=(f?fmtD(f):'—')+' a '+(t?fmtD(t):'—');
+}
+
+/* ══════════════════════════════════════════════════
+   TABLE RENDER
+══════════════════════════════════════════════════ */
+function filtered(){
+  const q=(document.getElementById('searchInput').value||'').toLowerCase();
+  return S.notes.filter(n=>{
+    const mq=!q||(n.forn||'').toLowerCase().includes(q)||(n.num||'').toLowerCase().includes(q)||(n.user||'').toLowerCase().includes(q)||(n.uniq||'').toLowerCase().includes(q);
+    let md=true;
+    if(S.fFrom&&n.date&&n.date<S.fFrom)md=false;
+    if(S.fTo&&n.date&&n.date>S.fTo)md=false;
+    return mq&&md;
+  });
+}
+
+function renderTable(){
+  const ns=filtered();
+  const tb=document.getElementById('nfBody');
+  const tf=document.getElementById('nfFoot');
+  if(!ns.length){
+    tb.innerHTML='<tr><td colspan="10" style="text-align:center;padding:18px;color:#999;font-style:italic">Nenhuma nota fiscal encontrada.</td></tr>';
+    tf.innerHTML=''; updatePeriod(); return;
+  }
+
+  // map id → index in full array for move operations
+  tb.innerHTML=ns.map(n=>{
+    const fullIdx=S.notes.indexOf(n);
+    const isFirst=fullIdx===0, isLast=fullIdx===S.notes.length-1;
+    return `<tr id="row_${n.id}">
+      <td class="c-dt">${fmtD(n.date)}</td>
+      <td class="c-venc">${fmtD(n.due)}</td>
+      <td class="c-uniq">${n.uniq||'—'}</td>
+      <td class="c-nf">${n.num||'—'}</td>
+      <td class="c-forn" style="font-size:10px">${n.forn||'—'}</td>
+      <td class="c-stat"><span class="chip ${chipC(n.stat)}">${n.stat||'—'}</span></td>
+      <td class="c-val">R$ ${fmtM(n.val)}</td>
+      <td class="c-user" style="font-size:10px">${n.user||'—'}</td>
+      <td class="c-conf">
+        <div class="conf-opts">
+          <label class="conf-lbl">
+            <input type="radio" name="cf_${n.id}" value="found" ${n.conf==='found'?'checked':''} onchange="setConf('${n.id}','found')"/>
+            <span class="clbl-found">* Recebida</span>
+          </label>
+          <label class="conf-lbl">
+            <input type="radio" name="cf_${n.id}" value="nf" ${n.conf==='nf'?'checked':''} onchange="setConf('${n.id}','nf')"/>
+            <span class="clbl-nf">* Não Encontrada</span>
+          </label>
+        </div>
+      </td>
+      <td class="c-act no-print" style="white-space:nowrap">
+        <button class="row-act-btn btn-edit" onclick="openEdit('${n.id}')" title="Editar">✏</button>
+        <button class="row-act-btn btn-up"   onclick="moveRow('${n.id}',-1)" ${isFirst?'disabled':''} title="Mover para cima">▲</button>
+        <button class="row-act-btn btn-dn"   onclick="moveRow('${n.id}',1)"  ${isLast?'disabled':''} title="Mover para baixo">▼</button>
+        <button class="row-act-btn btn-del"  onclick="delRow('${n.id}')" title="Remover">✕</button>
+      </td>
+    </tr>`;
+  }).join('');
+
+  // totals
+  const tot=ns.reduce((s,n)=>s+(parseFloat(n.val)||0),0);
+  const found=ns.filter(n=>n.conf==='found').length;
+  const nf=ns.filter(n=>n.conf==='nf').length;
+  tf.innerHTML=`<tr>
+    <td colspan="6" style="text-align:right;padding-right:8px;border-left:1px solid #ddd">
+      Total: ${ns.length} NF(s) &nbsp;|&nbsp; Recebidas: <span style="color:#155724">${found}</span> &nbsp;|&nbsp; Não Encontradas: <span style="color:#721c24">${nf}</span>
+    </td>
+    <td class="c-val" style="font-weight:bold;border-right:1px solid #ddd">R$ ${fmtM(tot)}</td>
+    <td colspan="3" style="border-right:1px solid #ddd"></td>
+  </tr>`;
+  updatePeriod();
+}
+
+function setConf(id,val){const n=S.notes.find(x=>x.id===id);if(n){n.conf=val;save();renderTable();checkStatus();}}
+function delRow(id){if(!confirm('Remover esta NF?'))return;S.notes=S.notes.filter(x=>x.id!==id);save();renderTable();toast('NF removida.','tin');}
+function moveRow(id,dir){
+  const i=S.notes.findIndex(x=>x.id===id);
+  const j=i+dir;
+  if(j<0||j>=S.notes.length)return;
+  [S.notes[i],S.notes[j]]=[S.notes[j],S.notes[i]];
+  save();renderTable();
+  // smooth scroll to row
+  setTimeout(()=>{const r=document.getElementById('row_'+id);if(r)r.scrollIntoView({block:'nearest',behavior:'smooth'});},50);
+}
+
+function applyFilter(){S.fFrom=document.getElementById('filterFrom').value;S.fTo=document.getElementById('filterTo').value;save();renderTable();}
+function clearFilter(){S.fFrom='';S.fTo='';document.getElementById('filterFrom').value='';document.getElementById('filterTo').value='';save();renderTable();}
+
+/* ══════════════════════════════════════════════════
+   ADD / EDIT NF
+══════════════════════════════════════════════════ */
+function openAdd(){
+  S.editId=null;
+  document.getElementById('nfModalTitle').textContent='Adicionar Nota Fiscal';
+  document.getElementById('nfSaveBtn').textContent='Adicionar';
+  document.getElementById('nf-date').value=new Date().toISOString().split('T')[0];
+  ['nf-due','nf-uniq','nf-num','nf-forn','nf-val','nf-user'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('nf-stat').value='Aprovado';
+  document.getElementById('nfModal').classList.add('open');
+}
+function openEdit(id){
+  const n=S.notes.find(x=>x.id===id); if(!n)return;
+  S.editId=id;
+  document.getElementById('nfModalTitle').textContent='Editar Nota Fiscal';
+  document.getElementById('nfSaveBtn').textContent='Salvar Alterações';
+  document.getElementById('nf-date').value=n.date||'';
+  document.getElementById('nf-due').value=n.due||'';
+  document.getElementById('nf-uniq').value=n.uniq||'';
+  document.getElementById('nf-num').value=n.num||'';
+  document.getElementById('nf-forn').value=n.forn||'';
+  document.getElementById('nf-stat').value=n.stat||'Aprovado';
+  document.getElementById('nf-val').value=n.val||'';
+  document.getElementById('nf-user').value=n.user||'';
+  document.getElementById('nfModal').classList.add('open');
+}
+function saveNF(){
+  const forn=document.getElementById('nf-forn').value.trim();
+  if(!forn){toast('Fornecedor é obrigatório.','ter');return;}
+  const data={
+    date:document.getElementById('nf-date').value,
+    due:document.getElementById('nf-due').value,
+    uniq:document.getElementById('nf-uniq').value.trim(),
+    num:document.getElementById('nf-num').value.trim(),
+    forn,
+    stat:document.getElementById('nf-stat').value,
+    val:parseFloat(document.getElementById('nf-val').value)||0,
+    user:document.getElementById('nf-user').value.trim(),
+  };
+  if(S.editId){
+    const n=S.notes.find(x=>x.id===S.editId);
+    if(n)Object.assign(n,data);
+    toast('NF atualizada!','tok');
+  } else {
+    S.notes.push({id:uid(),conf:null,...data});
+    toast('NF adicionada!','tok');
+  }
+  save();closeOv('nfModal');renderTable();
+}
+
+/* ══════════════════════════════════════════════════
+   IMPORT
+══════════════════════════════════════════════════ */
+function openImport(){document.getElementById('importText').value='';document.getElementById('nfModal');document.getElementById('importModal').classList.add('open');}
+
+function handleFileImport(e){const f=e.target.files[0];if(f)importFromFile(f);}
+
+function importFromFile(file){
+  const ext=file.name.split('.').pop().toLowerCase();
+  if(ext==='pdf'){
+    importFromPDF(file);
+    return;
+  }
+  if(ext==='csv'){
+    const reader=new FileReader();
+    reader.onload=e=>parseAndLoad(e.target.result,'csv');
+    reader.readAsText(file,'UTF-8');
+  } else {
+    const reader=new FileReader();
+    reader.onload=e=>{
+      try{
+        const wb=XLSX.read(e.target.result,{type:'array'});
+        const ws=wb.Sheets[wb.SheetNames[0]];
+        const rows=XLSX.utils.sheet_to_csv(ws);
+        parseAndLoad(rows,'csv');
+      }catch(err){toast('Erro ao ler arquivo Excel.','ter');}
+    };
+    reader.readAsArrayBuffer(file);
+  }
+}
+
+async function importFromPDF(file){
+  toast('Lendo PDF...','tin');
+  try{
+    // Configure PDF.js worker
+    if(window.pdfjsLib){
+      pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    } else {
+      toast('PDF.js não carregado. Tente recarregar a página.','ter');
+      return;
+    }
+
+    const arrayBuffer = await file.arrayBuffer();
+    const pdf = await pdfjsLib.getDocument({data: arrayBuffer}).promise;
+    let allLines = [];
+
+    for(let p=1; p<=pdf.numPages; p++){
+      const page = await pdf.getPage(p);
+      const content = await page.getTextContent();
+
+      // Group text items by Y position (same line = same Y ± 3)
+      const byY = {};
+      content.items.forEach(item=>{
+        if(!item.str.trim()) return;
+        const y = Math.round(item.transform[5]);
+        if(!byY[y]) byY[y]=[];
+        byY[y].push({x: item.transform[4], str: item.str.trim()});
+      });
+
+      // Sort by Y descending (top to bottom), then by X
+      const sortedYs = Object.keys(byY).map(Number).sort((a,b)=>b-a);
+      sortedYs.forEach(y=>{
+        const items = byY[y].sort((a,b)=>a.x-b.x);
+        const lineStr = items.map(i=>i.str).join('\t');
+        allLines.push(lineStr);
+      });
+    }
+
+    // Parse lines looking for NF data rows
+    // A data row starts with a date pattern dd/mm/yyyy
+    const dateRe = /^\d{2}\/\d{2}\/\d{4}$/;
+    const parsed = [];
+    const mode = document.querySelector('input[name=importMode]:checked').value;
+
+    for(let i=0; i<allLines.length; i++){
+      const cols = allLines[i].split('\t').map(c=>c.trim()).filter(c=>c);
+      if(cols.length < 5) continue;
+
+      // First col must be a date
+      if(!dateRe.test(cols[0])) continue;
+      // Second col must be a date
+      if(!dateRe.test(cols[1])) continue;
+
+      let date = normDate(cols[0]);
+      let due  = normDate(cols[1]);
+      let uniq = cols[2] || '';
+      let num  = cols[3] || '';
+      let forn = '';
+      let stat = 'Aprovado';
+      let val  = 0;
+      let user = '';
+
+      // cols[4..] : fornecedor (may have spaces), then Status, Valor, Usuário
+      // Status values known: Aprovado, Pendente, Vencida, Cancelada
+      const statusOpts = ['Aprovado','Pendente','Vencida','Cancelada'];
+      let statIdx = -1;
+      for(let k=4; k<cols.length; k++){
+        if(statusOpts.includes(cols[k])){ statIdx=k; break; }
+      }
+
+      if(statIdx===-1){
+        // no status found — try to detect by R$ pattern
+        let valIdx = cols.findIndex((c,idx)=>idx>3 && /R\$|^\d[\d.,]+$/.test(c));
+        forn = cols.slice(4, valIdx>4?valIdx-1:cols.length).join(' ');
+        if(valIdx!==-1){
+          const rawVal = cols[valIdx].replace(/R\$\s*/,'').replace(/\./g,'').replace(',','.');
+          val = parseFloat(rawVal)||0;
+          user = cols[valIdx+1]||'';
+        }
+      } else {
+        forn = cols.slice(4, statIdx).join(' ');
+        stat = cols[statIdx];
+        // after status: valor, usuário
+        const afterStat = cols.slice(statIdx+1);
+        // valor: find the one matching R$ or numeric pattern
+        for(let k=0;k<afterStat.length;k++){
+          const raw = afterStat[k].replace(/R\$\s*/,'').replace(/\./g,'').replace(',','.');
+          const num2 = parseFloat(raw);
+          if(!isNaN(num2) && num2>0){
+            val = num2;
+            user = afterStat.slice(k+1).join(' ').trim()||'';
+            break;
+          }
+        }
+      }
+
+      forn = forn.trim();
+      if(!forn || !date) continue;
+
+      parsed.push({id:uid(), date, due, uniq, num, forn, stat, val, user, conf:null});
+    }
+
+    if(!parsed.length){
+      toast('Nenhuma nota encontrada no PDF. Verifique o formato do relatório.','ter');
+      return;
+    }
+
+    if(mode==='replace') S.notes = parsed;
+    else S.notes = [...S.notes, ...parsed];
+
+    save(); renderTable(); closeOv('importModal');
+    toast(`${parsed.length} NF(s) importadas do PDF com sucesso!`,'tok');
+
+  } catch(err){
+    console.error(err);
+    toast('Erro ao processar o PDF: '+err.message,'ter');
+  }
+}
+
+function doImport(){
+  const txt=document.getElementById('importText').value.trim();
+  if(txt) parseAndLoad(txt,'text');
+  else toast('Cole o texto ou faça upload de um arquivo.','ter');
+}
+
+function parseAndLoad(raw, type){
+  const mode=document.querySelector('input[name=importMode]:checked').value;
+  const lines=raw.split('\n').map(l=>l.trim()).filter(l=>l&&!l.startsWith('Total:'));
+
+  // detect if first line is header
+  const firstLow=lines[0].toLowerCase();
+  const startIdx=(firstLow.includes('dt.')||firstLow.includes('data')||firstLow.includes('fornecedor'))?1:0;
+
+  const parsed=[];
+  for(let i=startIdx;i<lines.length;i++){
+    const line=lines[i];
+    // split by tab or ;
+    const cols=line.split(/\t|;/).map(c=>c.trim());
+    if(cols.length<5) continue;
+
+    // flexible column mapping: try to detect by position
+    // Expected: date, due, uniq, num, forn, stat, val, user
+    let date=cols[0]||'', due=cols[1]||'', uniq=cols[2]||'', num=cols[3]||'',
+        forn=cols[4]||'', stat=cols[5]||'Aprovado', valStr=cols[6]||'0', user=cols[7]||'';
+
+    // normalize date dd/mm/yyyy → yyyy-mm-dd
+    date=normDate(date); due=normDate(due);
+    // normalize value
+    const val=parseFloat(valStr.replace(/[R$\s.]/g,'').replace(',','.'))||0;
+    if(!forn) continue;
+    parsed.push({id:uid(),date,due,uniq,num,forn,stat,val,user,conf:null});
+  }
+
+  if(!parsed.length){toast('Nenhuma nota encontrada no arquivo.','ter');return;}
+
+  if(mode==='replace') S.notes=parsed;
+  else S.notes=[...S.notes,...parsed];
+
+  save(); renderTable(); closeOv('importModal');
+  toast(`${parsed.length} NF(s) importadas com sucesso!`,'tok');
+}
+
+function normDate(s){
+  if(!s)return'';
+  // already yyyy-mm-dd
+  if(/^\d{4}-\d{2}-\d{2}$/.test(s))return s;
+  // dd/mm/yyyy
+  const m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if(m)return`${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;
+  return s;
+}
+
+/* ══════════════════════════════════════════════════
+   SIGNATURES
+══════════════════════════════════════════════════ */
+let _sigTarget=null;
+function openSigModal(t){
+  _sigTarget=t;
+  document.getElementById('sigName').value='';
+  document.getElementById('sigModal').classList.add('open');
+  setTimeout(()=>initCanvas(),80);
+}
+function initCanvas(){
+  const cv=document.getElementById('sigCanvas');
+  const hint=document.getElementById('sigHint');
+  cv.width=cv.parentElement.clientWidth||460;
+  cv.height=140;
+  const ctx=cv.getContext('2d');
+  ctx.clearRect(0,0,cv.width,cv.height);
+  ctx.strokeStyle='#000';ctx.lineWidth=2;ctx.lineCap='round';ctx.lineJoin='round';
+  let drawing=false;
+  function pt(e){const r=cv.getBoundingClientRect();const t=e.touches?e.touches[0]:e;return{x:(t.clientX-r.left)*(cv.width/r.width),y:(t.clientY-r.top)*(cv.height/r.height)};}
+  cv.onmousedown=cv.ontouchstart=e=>{e.preventDefault();drawing=true;hint.style.opacity='0';const p=pt(e);ctx.beginPath();ctx.moveTo(p.x,p.y);};
+  cv.onmousemove=cv.ontouchmove=e=>{e.preventDefault();if(!drawing)return;const p=pt(e);ctx.lineTo(p.x,p.y);ctx.stroke();ctx.beginPath();ctx.moveTo(p.x,p.y);};
+  cv.onmouseup=cv.onmouseleave=cv.ontouchend=()=>{drawing=false;};
+}
+function clearCanvas(){const c=document.getElementById('sigCanvas');c.getContext('2d').clearRect(0,0,c.width,c.height);document.getElementById('sigHint').style.opacity='1';}
+function isBlank(c){return!c.getContext('2d').getImageData(0,0,c.width,c.height).data.some(v=>v!==0);}
+function saveSig(){
+  const name=document.getElementById('sigName').value.trim();
+  if(!name){toast('Digite o nome.','ter');return;}
+  const cv=document.getElementById('sigCanvas');
+  if(isBlank(cv)){toast('Assine no campo.','ter');return;}
+  const id='sig'+Date.now();
+  if(!S.signers)S.signers=[];
+  S.signers.push({id,name,dataUrl:cv.toDataURL('image/png')});
+  save();populateSels();
+  const sel=document.getElementById(_sigTarget==='c'?'confSel':'recSel');
+  sel.value=id;loadPrev(_sigTarget);
+  closeOv('sigModal');toast('Assinatura salva!','tok');
+}
+function populateSels(){
+  const sigs=S.signers||[];
+  ['confSel','recSel'].forEach(sid=>{
+    const sel=document.getElementById(sid);
+    const prev=sel.value;
+    sel.innerHTML='<option value="">— selecionar —</option>';
+    sigs.forEach(s=>{const o=document.createElement('option');o.value=s.id;o.textContent=s.name;sel.appendChild(o);});
+    if(prev)sel.value=prev;
+  });
+}
+function loadPrev(t){
+  const selId=t==='c'?'confSel':'recSel';
+  const prevId=t==='c'?'confPrev':'recPrev';
+  const nameId=t==='c'?'confName':'recName';
+  const signer=(S.signers||[]).find(s=>s.id===document.getElementById(selId).value);
+  const pEl=document.getElementById(prevId);
+  const nEl=document.getElementById(nameId);
+  if(signer){
+    pEl.innerHTML=`<img src="${signer.dataUrl}" alt="assinatura"/>`;
+    nEl.textContent=signer.name;
+    S[t].signer=signer;
+  } else {
+    pEl.innerHTML='<span class="no-sig">Assinatura</span>';
+    nEl.textContent='\u00a0';
+    S[t].signer=null;
+  }
+  save();
+}
+function confirmSig(t){
+  if(!S[t].signer){toast('Selecione um usuário primeiro.','ter');return;}
+  S[t].confirmed=true;
+  document.getElementById(t==='c'?'confBadge':'recBadge').style.display='block';
+  if(!S.audit)S.audit=[];
+  S.audit.push({ts:new Date().toISOString(),role:t,name:S[t].signer.name,action:'signed'});
+  if(!S.completedAt&&S.c.confirmed&&S.r.confirmed){S.completedAt=new Date().toISOString();}
+  save();checkStatus();toast(`Assinatura de ${S[t].signer.name} confirmada!`,'tok');
+}
+function clearSig(t){
+  S[t].confirmed=false;S[t].signer=null;
+  document.getElementById(t==='c'?'confPrev':'recPrev').innerHTML='<span class="no-sig">Assinatura</span>';
+  document.getElementById(t==='c'?'confName':'recName').textContent='\u00a0';
+  document.getElementById(t==='c'?'confBadge':'recBadge').style.display='none';
+  save();checkStatus();
+}
+function restoreSigs(){
+  if(S.c.signer){document.getElementById('confSel').value=S.c.signer.id;loadPrev('c');if(S.c.confirmed)document.getElementById('confBadge').style.display='block';}
+  if(S.r.signer){document.getElementById('recSel').value=S.r.signer.id;loadPrev('r');if(S.r.confirmed)document.getElementById('recBadge').style.display='block';}
+}
+function checkStatus(){
+  const done=S.c.confirmed&&S.r.confirmed;
+  const p=document.getElementById('statusPill');
+  p.className='status-pill '+(done?'pill-ok':'pill-wait');
+  p.textContent=done?'✔ Conferência Concluída':'● Em Andamento';
+}
+
+/* ══════════════════════════════════════════════════
+   PDF
+══════════════════════════════════════════════════ */
+async function generatePDF(){
+  const {jsPDF}=window.jspdf;
+  const doc=new jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
+  const W=297,now=new Date();
+
+  // ── header bar
+  doc.setFillColor(220,230,240);
+  doc.rect(0,0,W,28,'F');
+  doc.setDrawColor(0);doc.setLineWidth(.5);
+  doc.line(0,28,W,28);
+
+  // logo
+  const logoEl=document.getElementById('logoImg');
+  if(logoEl&&logoEl.complete&&logoEl.naturalWidth>0){
+    try{
+      const c=document.createElement('canvas');c.width=logoEl.naturalWidth;c.height=logoEl.naturalHeight;
+      c.getContext('2d').drawImage(logoEl,0,0);
+      doc.addImage(c.toDataURL('image/png'),'PNG',6,3,22,20);
+    }catch(e){}
+  }
+
+  // titles centred
+  doc.setFont('helvetica','bold');doc.setFontSize(12);doc.setTextColor(0);
+  doc.text(S.co,W/2,9,{align:'center'});
+  doc.setFont('helvetica','normal');doc.setFontSize(9);
+  doc.text(S.unit,W/2,14,{align:'center'});
+  doc.setFont('helvetica','bold');doc.setFontSize(10);
+  doc.text('CONFERÊNCIAS DE NOTAS FISCAIS – PROTOCOLO DE ENTREGA',W/2,20,{align:'center'});
+
+  // period
+  const ns=S.notes, dates=ns.map(n=>n.date).filter(Boolean).sort();
+  const per=dates.length?`Movimentos do dia ${fmtD(dates[0])} a ${fmtD(dates[dates.length-1])}`:' ';
+  doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(50);
+  doc.text(per,8,26);
+
+  // date/time top-right
+  doc.setFontSize(7.5);doc.setTextColor(50);
+  doc.text(`Data: ${now.toLocaleDateString('pt-BR')}`,W-8,9,{align:'right'});
+  doc.text(`Hora: ${now.toLocaleTimeString('pt-BR')}`,W-8,14,{align:'right'});
+  doc.text('Página: 1 de 1',W-8,19,{align:'right'});
+
+  // ── table
+  const head=[['Dt.','Dt. Venc.','Nro. Único','Nro. NF','Fornecedor','Status','Valor (R$)','Usuário','Conferência']];
+  const body=ns.map(n=>[
+    fmtD(n.date),fmtD(n.due),n.uniq||'—',n.num||'—',n.forn||'—',n.stat||'—',
+    'R$ '+fmtM(n.val),n.user||'—',
+    n.conf==='found'?'* Recebida':n.conf==='nf'?'* Não Encontrada':'—'
+  ]);
+
+  doc.autoTable({
+    head,body,startY:31,theme:'grid',
+    headStyles:{fillColor:[214,228,240],textColor:[0,0,0],fontStyle:'bold',fontSize:7.5,halign:'center',lineColor:[150,150,150],lineWidth:.3},
+    bodyStyles:{fontSize:7.5,cellPadding:2,lineColor:[200,200,200],lineWidth:.2},
+    alternateRowStyles:{fillColor:[245,248,252]},
+    columnStyles:{
+      0:{cellWidth:16,halign:'center'},
+      1:{cellWidth:17,halign:'center'},
+      2:{cellWidth:18,halign:'center'},
+      3:{cellWidth:15,halign:'center'},
+      4:{cellWidth:55},
+      5:{cellWidth:16,halign:'center'},
+      6:{cellWidth:20,halign:'right'},
+      7:{cellWidth:18,halign:'center'},
+      8:{cellWidth:26,halign:'center'}
+    },
+    margin:{left:8,right:8},
+    didParseCell:d=>{
+      if(d.section==='body'&&d.column.index===8){
+        if(d.cell.raw==='* Recebida'){d.cell.styles.textColor=[21,128,61];d.cell.styles.fontStyle='bold';}
+        if(d.cell.raw==='* Não Encontrada'){d.cell.styles.textColor=[114,28,36];d.cell.styles.fontStyle='bold';}
+      }
+    }
+  });
+
+  // ── totals row
+  const found=ns.filter(n=>n.conf==='found').length;
+  const nf=ns.filter(n=>n.conf==='nf').length;
+  const tot=ns.reduce((s,n)=>s+(parseFloat(n.val)||0),0);
+  let y=doc.lastAutoTable.finalY+5;
+  doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(0);
+  doc.text(`Total: ${ns.length} NF(s)  |  Recebidas: ${found}  |  Não Encontradas: ${nf}  |  Valor Total: R$ ${fmtM(tot)}`,8,y);
+
+  // ── signatures
+  y+=9;
+  const bw=(W-16-16)/2;
+
+  function sigBox(x,label,role){
+    const sg=S[role];
+    doc.setDrawColor(150);doc.setLineWidth(.3);
+    doc.rect(x,y,bw,42);
+    doc.setFillColor(240,240,240);doc.rect(x,y,bw,7,'F');
+    doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(0);
+    doc.text(label,x+3,y+5);
+    const name=sg.signer?sg.signer.name:'';
+    doc.setFont('helvetica','normal');doc.setFontSize(8.5);
+    doc.text(name,x+3,y+13);
+    if(sg.signer&&sg.signer.dataUrl){
+      try{doc.addImage(sg.signer.dataUrl,'PNG',x+3,y+15,bw-6,20);}catch(e){}
+    }
+    // bottom line
+    doc.setDrawColor(0);doc.setLineWidth(.3);
+    doc.line(x+3,y+38,x+bw-3,y+38);
+    if(sg.confirmed){
+      doc.setFont('helvetica','italic');doc.setFontSize(7);doc.setTextColor(80,80,80);
+      doc.text('* Assinatura confirmada',x+3,y+41.5);
+    }
+  }
+
+  sigBox(8,'CONFERIDO POR','c');
+  sigBox(8+bw+16,'RECEBIDO POR','r');
+
+  // ── footer
+  doc.setDrawColor(150);doc.setLineWidth(.2);
+  doc.line(8,198,W-8,198);
+  doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(100);
+  doc.text(`${S.co}  –  Gerado em ${now.toLocaleDateString('pt-BR')} às ${now.toLocaleTimeString('pt-BR')}`,8,202);
+  doc.text(`USUÁRIO: ${S.r.signer?S.r.signer.name.toUpperCase():'—'}`,W-8,202,{align:'right'});
+
+  doc.save(`Protocolo_NF_${now.toISOString().split('T')[0]}.pdf`);
+  toast('PDF gerado!','tok');
+}
+
+/* ══════════════════════════════════════════════════
+   EXCEL
+══════════════════════════════════════════════════ */
+function exportExcel(){
+  const wb=XLSX.utils.book_new();
+  const hdr=['Dt.','Dt. Venc.','Nro. Único NF','Nro. NF','Fornecedor','Status','Valor (R$)','Usuário Lançamento','Conferência'];
+  const rows=S.notes.map(n=>[fmtD(n.date),fmtD(n.due),n.uniq||'',n.num||'',n.forn||'',n.stat||'',parseFloat(n.val)||0,n.user||'',n.conf==='found'?'Recebida':n.conf==='nf'?'Não Encontrada':'']);
+  const ws=XLSX.utils.aoa_to_sheet([hdr,...rows]);
+  ws['!cols']=[8,8,12,8,44,12,12,16,16].map(w=>({wch:w}));
+  XLSX.utils.book_append_sheet(wb,ws,'Notas Fiscais');
+  if((S.audit||[]).length){
+    const ws2=XLSX.utils.aoa_to_sheet([['Data/Hora','Papel','Nome','Ação'],...S.audit.map(l=>[new Date(l.ts).toLocaleString('pt-BR'),l.role==='c'?'Conferente':'Recebedor',l.name,l.action])]);
+    XLSX.utils.book_append_sheet(wb,ws2,'Auditoria');
+  }
+  XLSX.writeFile(wb,`Protocolo_NF_${new Date().toISOString().split('T')[0]}.xlsx`);
+  toast('Excel exportado!','tok');
+}
+
+/* ══════════════════════════════════════════════════
+   UTILS
+══════════════════════════════════════════════════ */
+function closeOv(id){document.getElementById(id).classList.remove('open');}
+document.querySelectorAll('.overlay').forEach(o=>o.addEventListener('click',e=>{if(e.target===o)o.classList.remove('open');}));
+function toast(msg,type='tin'){
+  const w=document.getElementById('toastWrap');
+  const el=document.createElement('div');
+  el.className='toast '+type;el.textContent=msg;w.appendChild(el);
+  setTimeout(()=>{el.style.transition='opacity .3s';el.style.opacity='0';setTimeout(()=>el.remove(),320);},2800);
+}
+function uid(){return'n'+Date.now()+Math.random().toString(36).slice(2,7);}
+function fmtD(d){if(!d)return'—';const[y,m,dd]=d.split('-');return`${dd}/${m}/${y}`;}
+function fmtM(v){return parseFloat(v||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function chipC(s){if(s==='Aprovado')return'chip-ap';if(s==='Pendente')return'chip-pe';if(s==='Vencida')return'chip-ve';if(s==='Cancelada')return'chip-ca';return'';}
+</script>
+</body>
+</html>
